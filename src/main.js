@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { cadMethod, isModel, readModel } from './formats.js';
+import { setupParts } from './parts.js';
+import { setupUpdates } from './updates.js';
 import './style.css';
 
 const byId = (id) => document.getElementById(id);
@@ -17,6 +19,7 @@ let loadId = 0;
 let releaseResources;
 let renderer;
 let controls;
+let parts;
 let edges = false;
 let installPrompt;
 scene.add(model, new THREE.HemisphereLight(0xe2f3ff, 0x647387, 2.4));
@@ -33,6 +36,10 @@ try {
   camera.position.copy(direction).multiplyScalar(5);
   const render = () => renderer.render(scene, camera);
   controls.addEventListener('change', render);
+  parts = setupParts({
+    scene, camera, model, canvas: renderer.domElement, controls, render, fit,
+    announce: (message) => { status.textContent = message; },
+  });
   new ResizeObserver(() => {
     const { clientWidth: width, clientHeight: height } = viewport;
     if (!width || !height) return;
@@ -100,11 +107,7 @@ function treeNode(node, meshes, parent) {
     const label = document.createElement('label');
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
-    checkbox.checked = true;
-    checkbox.onchange = () => {
-      mesh.visible = checkbox.checked;
-      renderer.render(scene, camera);
-    };
+    parts.bindVisibility(mesh, checkbox);
     label.append(checkbox, mesh.name || `零件 ${index + 1}`);
     parent.append(label);
   }
@@ -152,12 +155,14 @@ function display(object, file, { root, zUp = false, release, missing } = {}) {
     if (part.geometry?.getAttribute('position')?.count) meshes.push(part);
   });
   if (!meshes.length) throw new Error('檔案沒有可顯示的幾何。');
+  parts.restoreMaterials();
   dispose(model);
   releaseResources?.();
   releaseResources = release;
   model.clear();
   model.rotation.x = zUp ? -Math.PI / 2 : 0;
   model.add(object);
+  parts.setModel(meshes);
   const tree = byId('tree');
   tree.replaceChildren();
   treeNode(root ?? { meshes: meshes.map((_, index) => index) }, meshes, tree);
@@ -278,6 +283,17 @@ byId('install').onclick = async () => {
   await installPrompt?.prompt();
   installPrompt = undefined;
 };
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  navigator.serviceWorker.register('./sw.js').catch(console.error);
+const background = byId('background');
+try {
+  const saved = localStorage.getItem('step-studio-background');
+  if (['dark', 'light', 'white'].includes(saved)) background.value = saved;
+} catch {
+  // Browsing settings may disable storage.
 }
+viewport.dataset.background = background.value;
+background.onchange = () => {
+  viewport.dataset.background = background.value;
+  try { localStorage.setItem('step-studio-background', background.value); } catch {}
+};
+
+setupUpdates(byId('update'), (message) => { status.textContent = message; });

@@ -10,13 +10,24 @@
 <title>STEP Studio · 3D 檢視器</title>
 </head>
 <body>
-<header><div class="brand"><img src="./icon-192.png" alt=""><div><strong>STEP Studio</strong><small>多格式 3D 檢視器</small></div></div><div class="header-actions"><button id="install" hidden>安裝</button><button id="open" class="primary">開啟檔案</button><input id="file" type="file" multiple hidden></div></header>
+<header><div class="brand"><img src="./icon-192.png" alt=""><div><strong>STEP Studio</strong><small>多格式 3D 檢視器</small></div></div><div class="header-actions"><button id="update">更新</button><button id="install" hidden>安裝</button><button id="open" class="primary">開啟檔案</button><input id="file" type="file" multiple hidden></div></header>
 <main>
 <section id="viewport" aria-label="3D 模型視窗">
 <div id="canvas"></div>
-<nav aria-label="模型視角"><button data-view="iso">等角</button><button data-view="front">前視</button><button data-view="top">俯視</button><button data-view="right">右視</button><button id="fit">符合視窗</button><button id="edges" aria-pressed="false">邊線</button></nav>
+<nav aria-label="檢視工具"><button data-view="iso">等角</button><button data-view="front">前視</button><button data-view="top">俯視</button><button data-view="right">右視</button><button id="fit">符合視窗</button><button id="edges" aria-pressed="false">邊線</button>
+<div class="view-options">
+<button id="explode" aria-expanded="false" aria-controls="explode-levels" disabled>爆炸圖</button>
+<label class="background-control">背景 <select id="background"><option value="dark">深色</option><option value="light">淺色</option><option value="white">白色</option></select></label>
+</div>
+<div id="explode-levels" role="group" aria-label="爆炸比例" hidden>
+<button data-level="0" aria-pressed="true">0%</button><button data-level="20" aria-pressed="false">20%</button><button data-level="40" aria-pressed="false">40%</button><button data-level="60" aria-pressed="false">60%</button><button data-level="80" aria-pressed="false">80%</button><button data-level="100" aria-pressed="false">100%</button>
+</div>
+</nav>
+<div id="part-tools" role="group" aria-label="所選物件操作" hidden>
+<span id="selected-name"></span><button id="xray" aria-pressed="false">透視</button><button id="hide-part">隱藏</button><button id="grab" aria-pressed="false">抓取移動</button><button id="clear-part" aria-label="取消選取">✕</button>
+</div>
 <div id="empty"><div class="empty-icon" aria-hidden="true">◇</div><h1>開啟 3D 模型</h1><p>選取或拖曳模型。若有材質、貼圖或 .bin，請一起選取。</p><p class="formats">STEP · IGES · BREP · GLB / glTF · OBJ · STL · PLY · 3MF · FBX · USDZ · DAE</p><button id="choose" class="primary">選擇 3D 檔案</button></div>
-<div class="hint"><span>拖曳旋轉 · 滾輪縮放 · 右鍵拖曳平移</span><span>單指旋轉 · 雙指縮放與平移</span></div>
+<div class="hint"><span>雙擊選取 · 拖曳旋轉 · 滾輪縮放</span><span>連點兩下選取 · 單指旋轉 · 雙指縮放與平移</span></div>
 </section>
 <aside><h2>模型結構</h2><p id="filename">尚未開啟檔案</p><div id="tree"></div></aside>
 </main>

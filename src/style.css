@@ -48,3 +48,24 @@ footer{border-top:1px solid var(--line);font-size:.875rem}
   #empty{top:53%;padding:12px}
   .empty-icon{font-size:40px}
 }
+#viewport[data-background=light]{background:radial-gradient(ellipse at 50% 42%,#eef4f9,#c9d8e6)}
+#viewport[data-background=white]{background:#fff}
+#viewport:not([data-background=dark]) :is(h1,#empty p,.hint){color:#22394d}
+#viewport:not([data-background=dark]) .empty-icon{color:#167c99}
+.view-options,#explode-levels,#part-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#explode-levels{flex-basis:100%}
+.background-control{display:flex;align-items:center;gap:6px;padding:0 8px;border:1px solid #374e65;border-radius:8px;background:#172538;font-size:.875rem}
+.background-control select{font:inherit;color:inherit;background:#172538;border:0;padding:8px 2px}
+button:disabled{opacity:.55;cursor:default}
+#part-tools{position:absolute;bottom:38px;left:14px;right:14px;max-width:max-content;padding:6px;background:#101925;border:1px solid #374e65;border-radius:10px}
+#selected-name{max-width:170px;padding:0 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.875rem}
+.grab-part{cursor:grab}
+.grab-part:active{cursor:grabbing}
+@media(max-width:680px){
+  .header-actions{gap:5px}
+  .header-actions button,#part-tools button{padding-inline:7px}
+  #selected-name{max-width:85px}
+  #explode-levels{gap:4px}
+  #explode-levels button{padding-inline:6px}
+}
+@media(pointer:coarse){.background-control select{min-height:42px}}
