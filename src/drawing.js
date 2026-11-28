@@ -1,7 +1,7 @@
 import { Color } from 'three';
 import { DxfViewer } from 'dxf-viewer';
 
-const backgrounds = { dark: '#111d2c', light: '#e5edf4', white: '#ffffff' };
+const backgrounds = { candy: '#fae6ef', dark: '#111d2c', light: '#e5edf4', white: '#ffffff' };
 const legacyEncodings = { 1252: 'windows-1252', 950: 'big5', 936: 'gbk', 932: 'shift_jis', 949: 'euc-kr' };
 const font = new URL('./fonts/DejaVuSans.ttf', document.baseURI);
 
@@ -45,6 +45,8 @@ export async function readDrawing(file, viewport, signal) {
     canvasWidth: Math.max(1, viewport.clientWidth),
     canvasHeight: Math.max(1, viewport.clientHeight),
     clearColor: new Color(backgrounds[viewport.dataset.background]),
+    canvasAlpha: true,
+    clearAlpha: 0,
     colorCorrection: true,
     fileEncoding: encoding(header),
   });

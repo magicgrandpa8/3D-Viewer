@@ -430,7 +430,7 @@ byId('install').onclick = async () => {
 const background = byId('background');
 try {
   const saved = localStorage.getItem('step-studio-background');
-  if (['dark', 'light', 'white'].includes(saved)) background.value = saved;
+  if ([...background.options].some((option) => option.value === saved)) background.value = saved;
 } catch {
   // Browsing settings may disable storage.
 }

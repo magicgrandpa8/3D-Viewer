@@ -101,3 +101,16 @@ main.structure-collapsed .structure-bar{border:0;padding:5px 8px}
   .toolbar-row button{padding-inline:7px}
   #empty{top:55%}
 }
+#viewport[data-background=candy]{
+  background:
+    radial-gradient(ellipse at 47% 43%,#fff9f4 5%,#fff5f4cc 28%,transparent 57%),
+    radial-gradient(circle at 8% 75%,#fff7f288 0 11px,transparent 12px),
+    radial-gradient(circle at 16% 84%,#ffd6ab99 0 19px,transparent 20px),
+    radial-gradient(circle at 91% 61%,#fffaf4a8 0 12px,transparent 13px),
+    radial-gradient(circle at 84% 82%,#eaf9e5bb 0 23px,transparent 24px),
+    radial-gradient(ellipse at 0% 100%,#ffa8c3 0,transparent 47%),
+    radial-gradient(ellipse at 100% 98%,#b5e8de 0,transparent 50%),
+    linear-gradient(145deg,#e6c7f1,#f9d2de 57%,#ffebc9);
+}
+#viewport[data-background=candy] .empty-icon{color:#9f3375}
+#viewport[data-background=candy] :is(h1,#empty p,.hint){color:#4b294d}

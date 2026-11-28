@@ -12,7 +12,7 @@
 <body>
 <header><div class="brand"><img src="./icon-192.png" alt=""><div><strong>STEP Studio</strong><small>2D／3D CAD 檢視器</small></div></div><div class="header-actions"><button id="update">更新</button><button id="install" hidden>安裝</button><button id="open" class="primary">開啟檔案</button><input id="file" type="file" multiple hidden></div></header>
 <main>
-<section id="viewport" aria-label="圖面與模型檢視區">
+<section id="viewport" data-background="candy" aria-label="圖面與模型檢視區">
 <div id="canvas"></div>
 <nav class="viewer-tools" aria-label="檢視工具">
   <div class="toolbar-row">
@@ -36,7 +36,7 @@
   </div>
   <div id="tools-menu" class="toolbar-panel" hidden>
     <label class="background-control">背景
-      <select id="background"><option value="dark">深色</option><option value="light">淺色</option><option value="white">白色</option></select>
+      <select id="background"><option value="candy">糖果</option><option value="dark">深色</option><option value="light">淺色</option><option value="white">白色</option></select>
     </label>
     <button id="edges" aria-pressed="false">邊線</button>
     <fieldset>
