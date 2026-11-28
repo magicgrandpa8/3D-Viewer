@@ -3,28 +3,31 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101925">
+<meta name="theme-color" content="#f7f8fa">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>STEP Studio · 3D 檢視器</title>
+<title>STEP Studio · CAD 檢視器</title>
 </head>
 <body>
 <header><div class="brand"><img src="./icon-192.png" alt=""><div><strong>STEP Studio</strong><small>2D／3D CAD 檢視器</small></div></div><div class="header-actions"><button id="update">更新</button><button id="install" hidden>安裝</button><button id="open" class="primary">開啟檔案</button><input id="file" type="file" multiple hidden></div></header>
 <main>
 <section id="viewport" data-background="candy" aria-label="圖面與模型檢視區">
 <div id="canvas"></div>
+<canvas id="measure-overlay" aria-hidden="true" hidden></canvas>
 <nav class="viewer-tools" aria-label="檢視工具">
   <div class="toolbar-row">
-    <button id="fit" disabled>符合視窗</button>
-    <button id="reset" disabled>重設圖檔</button>
-    <button id="view-toggle" data-tool="views" aria-expanded="false" aria-controls="view-controls">視角</button>
+    <button id="view-toggle" aria-expanded="false" aria-controls="view-controls" disabled>檢視</button>
+    <button id="measure" aria-pressed="false" disabled>量測</button>
     <button id="explode" data-tool="explode" aria-expanded="false" aria-controls="explode-controls" disabled>爆炸圖</button>
     <button id="tools-toggle" class="tools-toggle" aria-expanded="false" aria-controls="tools-menu">顯示設定</button>
   </div>
-  <div id="view-controls" class="toolbar-panel" data-tool="views" role="group" aria-label="標準視角" hidden>
-    <button data-view="iso">等角</button><button data-view="front">前視</button>
-    <button data-view="top">俯視</button><button data-view="right">右視</button>
+  <div id="view-controls" class="toolbar-panel" role="group" aria-label="檢視與視角" hidden>
+    <button id="fit" disabled>符合視窗</button>
+    <div class="control-group" data-tool="views">
+      <button data-view="iso">等角</button><button data-view="front">前視</button>
+      <button data-view="top">俯視</button><button data-view="right">右視</button>
+    </div>
   </div>
   <div id="explode-controls" class="toolbar-panel" data-tool="explode" hidden>
     <label class="background-control">方向
@@ -39,6 +42,7 @@
       <select id="background"><option value="candy">糖果</option><option value="dark">深色</option><option value="light">淺色</option><option value="white">白色</option></select>
     </label>
     <button id="edges" aria-pressed="false">邊線</button>
+    <button id="reset" disabled>重設圖檔</button>
     <fieldset>
       <legend>顯示工具群組</legend>
       <label><input type="checkbox" data-tool-setting="views" checked> 視角</label>
@@ -46,10 +50,15 @@
     </fieldset>
   </div>
 </nav>
+<div id="measure-tools" class="measure-tools" hidden>
+  <output id="measure-value" aria-live="polite">點選第一點</output>
+  <button id="measure-clear" disabled>清除</button>
+  <button id="measure-close">完成</button>
+</div>
 <div id="part-tools" role="group" aria-label="所選物件操作" hidden>
 <span id="selected-name"></span><button id="xray" aria-pressed="false">透視</button><button id="hide-part">隱藏</button><button id="grab" aria-pressed="false">抓取移動</button><button id="clear-part" aria-label="取消選取">✕</button>
 </div>
-<div id="empty"><div class="empty-icon" aria-hidden="true">◇</div><h1>開啟模型或圖面</h1><p>選取或拖曳檔案。若有材質、貼圖或 .bin，請一起選取。</p><p class="formats">DXF · DWG · STEP · IGES · BREP · GLB / glTF · OBJ · STL · PLY · 3MF · FBX · USDZ · DAE</p><button id="choose" class="primary">選擇檔案</button></div>
+<div id="empty"><h1>開啟模型或圖面</h1><p>選取或拖曳檔案。若有材質、貼圖或 .bin，請一起選取。</p><p class="formats">DXF · DWG · STEP · IGES · BREP · GLB / glTF · OBJ · STL · PLY · 3MF · FBX · USDZ · DAE</p><button id="choose" class="primary">選擇檔案</button></div>
 <div class="hint drawing-hint"><span>拖曳平移 · 滾輪縮放</span><span>單指平移 · 雙指縮放</span></div>
 <div class="hint model-hint"><span>雙擊選取 · 拖曳旋轉 · 滾輪縮放</span><span>連點兩下選取 · 單指旋轉 · 雙指縮放與平移</span></div>
 </section>

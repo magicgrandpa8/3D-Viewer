@@ -36,7 +36,7 @@ function encoding(header) {
 
 export async function readDrawing(file, viewport, signal) {
   const blob = await drawingBlob(file, signal);
-  const header = await blob.slice(0, 16384).text();
+  const header = await blob.slice(0, 65536).text();
   signal.throwIfAborted();
   if (header.startsWith('AutoCAD Binary DXF')) throw new Error('請將二進位 DXF 另存為文字版 DXF。');
   const host = document.createElement('div');
@@ -85,6 +85,11 @@ export async function readDrawing(file, viewport, signal) {
     if (!viewer.GetBounds()) throw new Error('沒有可顯示的 2D 圖元，請確認檔案含模型空間圖面。');
     return {
       layers: viewer.GetLayers(true),
+      unit: ({ 1: 'in', 2: 'ft', 3: 'mi', 4: 'mm', 5: 'cm', 6: 'm', 7: 'km',
+        8: 'µin', 9: 'mil', 10: 'yd', 13: 'µm', 14: 'dm' })[/\$INSUNITS\s+70\s+(\d+)/i.exec(header)?.[1]],
+      measurePoint: (x, y) => viewer.CanvasToSceneCoord(x, y),
+      projectPoint: ({ x, y }) => viewer.SceneToCanvasCoord(x, y),
+      onViewChange: (callback) => viewer.Subscribe('viewChanged', callback),
       missingCharacters: viewer.hasMissingChars,
       showLayer: (name, visible) => viewer.ShowLayer(name, visible),
       background: (theme) => viewer.SetClearColor(backgrounds[theme]),

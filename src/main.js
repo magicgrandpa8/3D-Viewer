@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { cadMethod, isModel, readModel } from './formats.js';
 import { setupParts } from './parts.js';
+import { setupMeasurement } from './measure.js';
 import { setupUpdates } from './updates.js';
 import './style.css';
 
@@ -25,6 +26,9 @@ let drawingRequest;
 let resetLayers;
 let edges = false;
 let installPrompt;
+let modelUnit;
+let modelScale = 1;
+const measure = setupMeasurement(viewport, camera, model, () => drawing, () => modelUnit, () => modelScale);
 scene.add(model, new THREE.HemisphereLight(0xe2f3ff, 0x647387, 2.4));
 const light = new THREE.DirectionalLight(0xffffff, 2.5);
 light.position.set(3, 5, 4);
@@ -37,10 +41,14 @@ try {
   controls = new OrbitControls(camera, renderer.domElement);
   controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
   camera.position.copy(direction).multiplyScalar(5);
-  const render = () => renderer.render(scene, camera);
+  const render = () => {
+    renderer.render(scene, camera);
+    measure.render();
+  };
   controls.addEventListener('change', render);
   parts = setupParts({
     scene, camera, model, canvas: renderer.domElement, controls, render, fit: fitCurrentView,
+    isMeasuring: measure.active,
     announce: (message) => { status.textContent = message; },
   });
   new ResizeObserver(() => {
@@ -70,6 +78,7 @@ function fit() {
   camera.updateProjectionMatrix();
   controls.update();
   renderer.render(scene, camera);
+  measure.render();
 }
 
 function createMesh(data) {
@@ -159,8 +168,11 @@ function display(object, file, { root, zUp = false, release, missing } = {}) {
     if (part.geometry?.getAttribute('position')?.count) meshes.push(part);
   });
   if (!meshes.length) throw new Error('檔案沒有可顯示的幾何。');
+  measure.reset();
   drawing?.dispose();
   drawing = undefined;
+  modelScale = /\.(glb|gltf)$/i.test(file.name) ? 1000 : 1;
+  modelUnit = /\.(step|stp|igs|iges|glb|gltf)$/i.test(file.name) ? 'mm' : undefined;
   resetLayers = undefined;
   viewport.classList.remove('is-drawing');
   byId('canvas').hidden = false;
@@ -213,8 +225,10 @@ async function load(files) {
       request.signal.throwIfAborted();
       next.attach();
       next.background(viewport.dataset.background);
+      measure.reset();
       drawing?.dispose();
       drawing = next;
+      drawing.onViewChange(measure.render);
       parts.restoreMaterials();
       dispose(model);
       releaseResources?.();
@@ -355,15 +369,20 @@ for (const button of document.querySelectorAll('[data-view]')) {
   };
 }
 function setFileControls(loaded) {
-  byId('fit').disabled = byId('reset').disabled = !loaded;
+  for (const id of ['fit', 'reset', 'view-toggle', 'measure']) byId(id).disabled = !loaded;
 }
 function fitCurrentView() {
   if (!drawing && controls) direction.copy(camera.position).sub(controls.target).normalize();
   fit();
 }
-byId('fit').onclick = fitCurrentView;
+byId('fit').onclick = () => {
+  closeToolbarPanels();
+  fitCurrentView();
+};
+byId('measure').addEventListener('click', closeToolbarPanels);
 byId('reset').onclick = () => {
   closeToolbarPanels();
+  measure.reset();
   if (drawing) {
     resetLayers?.();
   } else {
@@ -410,7 +429,8 @@ function setStructure(expanded) {
   content.hidden = !expanded;
   content.closest('main').classList.toggle('structure-collapsed', !expanded);
 }
-setStructure(preference('show-structure') !== 'false');
+const structurePreference = preference('show-structure');
+setStructure(structurePreference === null ? !matchMedia('(max-width: 680px)').matches : structurePreference !== 'false');
 structureToggle.onclick = () => {
   const expanded = structureToggle.getAttribute('aria-expanded') !== 'true';
   setStructure(expanded);
@@ -438,6 +458,7 @@ viewport.dataset.background = background.value;
 background.onchange = () => {
   viewport.dataset.background = background.value;
   drawing?.background(background.value);
+  measure.render();
   try { localStorage.setItem('step-studio-background', background.value); } catch {}
 };
 

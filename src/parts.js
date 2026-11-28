@@ -1,6 +1,6 @@
 import { Box3, Box3Helper, Matrix3, Plane, Raycaster, Vector2, Vector3 } from 'three';
 
-export function setupParts({ scene, camera, model, canvas, controls, render, announce, fit }) {
+export function setupParts({ scene, camera, model, canvas, controls, render, announce, fit, isMeasuring }) {
   const id = (name) => document.getElementById(name);
   const toolbar = id('part-tools');
   const grab = id('grab');
@@ -149,7 +149,7 @@ export function setupParts({ scene, camera, model, canvas, controls, render, ann
   }
 
   canvas.addEventListener('pointerdown', (event) => {
-    if (!event.isPrimary || event.button !== 0) {
+    if (isMeasuring?.() || !event.isPrimary || event.button !== 0) {
       down = lastTap = undefined;
       return;
     }
