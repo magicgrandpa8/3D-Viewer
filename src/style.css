@@ -1,0 +1,32 @@
+:root{color-scheme:dark;font:16px system-ui,sans-serif;color:#e6eef8;background:#101925;--line:#293a4c;--muted:#a3b6c9}
+*{box-sizing:border-box}
+body{height:100dvh;margin:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;background:#101925}
+header{border-bottom:1px solid var(--line)}
+.brand,.header-actions{display:flex;align-items:center;gap:12px}
+.brand img{width:38px;height:38px;border-radius:10px}
+.brand small{display:block;color:var(--muted)}
+button{font:inherit;font-size:.875rem;cursor:pointer;color:inherit;padding:8px 12px;border:1px solid #374e65;border-radius:8px;background:#172538}
+button:hover,button[aria-pressed=true]{background:#28435e}
+button:focus-visible,input:focus-visible{outline:2px solid #8fe7ff;outline-offset:3px}
+button.primary{background:#80e1f5;color:#0b2431;font-weight:700;border-color:transparent}
+button.primary:hover{background:#b1f0fc}
+main{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 280px}
+#viewport{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#263c54,#111d2c 72%)}
+#viewport.over{box-shadow:inset 0 0 0 3px #80e1f5}
+#canvas,#canvas canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
+nav{position:absolute;top:14px;left:14px;right:14px;display:flex;flex-wrap:wrap;gap:6px}
+#empty{position:absolute;top:50%;left:50%;width:min(90%,420px);transform:translate(-50%,-50%);text-align:center;padding:24px}
+.empty-icon{font-size:56px;line-height:1;color:#80e1f5}
+h1{font-size:clamp(1.4rem,4vw,2.1rem);margin:12px 0}
+p,.hint,footer{color:var(--muted)}
+.hint{position:absolute;bottom:12px;left:14px;font-size:.875rem;pointer-events:none}
+aside{overflow:auto;padding:18px;border-left:1px solid var(--line);background:#132031}
+h2{font-size:1rem;margin:0}
+#filename{overflow-wrap:anywhere}
+#tree label,#tree summary{display:block;padding:5px 0;overflow-wrap:anywhere;cursor:pointer;font-size:.9rem}
+#tree summary{display:list-item}
+#tree details>*:not(summary){margin-left:12px}
+footer{border-top:1px solid var(--line);font-size:.875rem}
+[hidden]{display:none!important}
+@media(max-width:680px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(72px,22%)}aside{border-left:0;border-top:1px solid var(--line);padding:10px 14px}header,footer{padding:9px 12px}footer{font-size:.75rem}#filename{margin:4px 0}.hint{display:none}}

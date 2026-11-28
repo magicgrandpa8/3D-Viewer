@@ -1,0 +1,19 @@
+{
+  "name": "step-viewer-pwa",
+  "version": "1.0.0",
+  "description": "Installable offline STEP CAD viewer",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/build-offline.mjs",
+    "preview": "vite preview"
+  },
+  "type": "module",
+  "dependencies": {
+    "occt-import-js": "^0.0.23",
+    "three": "^0.181.2"
+  },
+  "devDependencies": {
+    "vite": "^7.3.8"
+  },
+  "private": true
+}

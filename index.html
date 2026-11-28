@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101925">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>STEP Studio · 3D 檢視器</title>
+</head>
+<body>
+<header><div class="brand"><img src="./icon-192.png" alt=""><div><strong>STEP Studio</strong><small>3D CAD 檢視器</small></div></div><div class="header-actions"><button id="install" hidden>安裝</button><button id="open" class="primary">開啟 STEP</button><input id="file" type="file" accept=".step,.stp" hidden></div></header>
+<main>
+<section id="viewport" aria-label="3D 模型視窗">
+<div id="canvas"></div>
+<nav aria-label="模型視角"><button data-view="iso">等角</button><button data-view="front">前視</button><button data-view="top">俯視</button><button data-view="right">右視</button><button id="fit">符合視窗</button><button id="edges" aria-pressed="false">邊線</button></nav>
+<div id="empty"><div class="empty-icon" aria-hidden="true">◇</div><h1>開啟 3D 模型</h1><p>拖曳 STEP 檔案到這裡，或從裝置選取。</p><button id="choose" class="primary">選擇 .step 或 .stp</button></div>
+<div class="hint">拖曳旋轉 · 滾輪縮放 · 右鍵拖曳平移</div>
+</section>
+<aside><h2>模型結構</h2><p id="filename">尚未開啟檔案</p><div id="tree"></div></aside>
+</main>
+<footer><span id="status" role="status">就緒</span><span>檔案在裝置上處理</span></footer>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
