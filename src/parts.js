@@ -1,4 +1,4 @@
-import { Box3, Box3Helper, Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { Box3, Box3Helper, Matrix3, Plane, Raycaster, Vector2, Vector3 } from 'three';
 
 export function setupParts({ scene, camera, model, canvas, controls, render, announce, fit }) {
   const id = (name) => document.getElementById(name);
@@ -6,6 +6,8 @@ export function setupParts({ scene, camera, model, canvas, controls, render, ann
   const grab = id('grab');
   const xray = id('xray');
   const explode = id('explode');
+  const panel = id('explode-controls');
+  const direction = id('explode-direction');
   const levels = id('explode-levels');
   const buttons = [...levels.querySelectorAll('button')];
   const outline = new Box3Helper(new Box3(), 0x079ebc);
@@ -19,6 +21,9 @@ export function setupParts({ scene, camera, model, canvas, controls, render, ann
   let down;
   let lastTap;
   let drag;
+  let percent = 0;
+  let axis;
+  let spread = 0;
 
   function refresh() {
     outline.visible = Boolean(selected);
@@ -61,51 +66,73 @@ export function setupParts({ scene, camera, model, canvas, controls, render, ann
     else render();
   }
 
-  function setExplosion(percent) {
+  function setExplosion(value) {
+    percent = value;
+    const worldOffsets = new Map();
+    if (axis && percent && entries.size > 1) {
+      const ordered = [...entries].sort(([, a], [, b]) => a.center.dot(axis) - b.center.dot(axis));
+      ordered.forEach(([part], index) => {
+        worldOffsets.set(part, axis.clone().multiplyScalar(spread * 1.4 * (index / (ordered.length - 1) - .5)));
+      });
+    }
+    const zero = new Vector3();
     for (const [part, entry] of entries) {
-      part.position.copy(entry.origin).add(entry.moved).addScaledVector(entry.offset, percent / 100);
+      const world = axis ? worldOffsets.get(part) ?? zero : entry.radial;
+      const parent = axis ? worldOffsets.get(entry.ancestor) ?? zero : entries.get(entry.ancestor)?.radial ?? zero;
+      const local = world.clone().sub(parent).applyMatrix3(entry.worldToParent);
+      part.position.copy(entry.origin).add(entry.moved).addScaledVector(local, percent / 100);
       part.updateMatrix();
     }
     model.updateMatrixWorld(true);
     for (const button of buttons) {
       button.setAttribute('aria-pressed', String(Number(button.dataset.level) === percent));
     }
+    explode.textContent = percent ? '爆炸圖 ' + percent + '%' : '爆炸圖';
     refresh();
   }
 
-  function setModel(parts) {
+  function reset() {
     select(undefined);
     lastTap = down = undefined;
+    for (const [part, entry] of entries) {
+      if (entry.original) restoreMaterial(part, entry);
+      part.visible = entry.initiallyVisible;
+      for (const checkbox of entry.checkboxes) checkbox.checked = part.visible;
+      entry.moved.set(0, 0, 0);
+    }
+    axis = undefined;
+    direction.value = 'radial';
+    setExplosion(0);
+  }
+
+  function setModel(parts) {
     entries = new Map();
     model.updateWorldMatrix(true, true);
     const bounds = new Box3().setFromObject(model);
     const center = bounds.getCenter(new Vector3());
-    const spread = bounds.getSize(new Vector3()).length();
-    const worldOffsets = new Map();
+    spread = bounds.getSize(new Vector3()).length();
     parts.forEach((part, index) => {
-      const offset = new Box3().setFromObject(part).getCenter(new Vector3()).sub(center);
-      if (parts.length > 1 && offset.length() <= spread * 1e-6 && index > 0) {
+      const partCenter = new Box3().setFromObject(part).getCenter(new Vector3());
+      const radial = partCenter.clone().sub(center);
+      if (parts.length > 1 && radial.length() <= spread * 1e-6 && index > 0) {
         const angle = index * 2.399963;
-        offset.set(Math.cos(angle), .35, Math.sin(angle)).normalize().multiplyScalar(spread * .3);
+        radial.set(Math.cos(angle), .35, Math.sin(angle)).normalize().multiplyScalar(spread * .3);
       } else {
-        offset.multiplyScalar(parts.length > 1 ? 1.4 : 0);
+        radial.multiplyScalar(parts.length > 1 ? 1.4 : 0);
       }
-      worldOffsets.set(part, offset);
-      // Account for movement already inherited from a renderable parent.
       let ancestor = part.parent;
-      while (ancestor && !worldOffsets.has(ancestor)) ancestor = ancestor.parent;
-      const relative = offset.clone().sub(worldOffsets.get(ancestor) ?? new Vector3());
-      const parentOrigin = part.parent.getWorldPosition(new Vector3());
+      while (ancestor && !entries.has(ancestor)) ancestor = ancestor.parent;
       entries.set(part, {
         number: index + 1, origin: part.position.clone(), moved: new Vector3(),
-        offset: part.parent.worldToLocal(parentOrigin.add(relative)), checkboxes: [],
+        initiallyVisible: part.visible, center: partCenter, radial, ancestor,
+        worldToParent: new Matrix3().setFromMatrix4(part.parent.matrixWorld.clone().invert()),
+        checkboxes: [],
       });
     });
     explode.disabled = parts.length < 2;
-    levels.hidden = true;
-    explode.textContent = '爆炸圖';
+    panel.hidden = true;
     explode.setAttribute('aria-expanded', 'false');
-    setExplosion(0);
+    reset();
   }
 
   function aim(event) {
@@ -217,19 +244,30 @@ export function setupParts({ scene, camera, model, canvas, controls, render, ann
     if (enabled) announce('拖曳所選物件即可移動。');
   };
   id('clear-part').onclick = () => select(undefined);
-  explode.onclick = () => {
-    levels.hidden = !levels.hidden;
-    explode.setAttribute('aria-expanded', String(!levels.hidden));
+  function chooseAxis() {
+    if (direction.value === 'radial') {
+      axis = undefined;
+    } else {
+      camera.updateMatrixWorld();
+      axis = new Vector3().setFromMatrixColumn(camera.matrixWorld, direction.value === 'vertical' ? 1 : 0).normalize();
+    }
+  }
+  direction.onchange = () => {
+    stopDrag();
+    chooseAxis();
+    setExplosion(percent);
+    if (percent) fit();
   };
   for (const button of buttons) button.onclick = () => {
     stopDrag();
+    if (percent === 0) chooseAxis();
     setExplosion(Number(button.dataset.level));
-    explode.textContent = button.dataset.level === '0' ? '爆炸圖' : '爆炸圖 ' + button.textContent;
     fit();
   };
 
   return {
     setModel,
+    reset,
     bindVisibility(part, checkbox) {
       entries.get(part).checkboxes.push(checkbox);
       checkbox.checked = part.visible;

@@ -73,3 +73,31 @@ button:disabled{opacity:.55;cursor:default}
 .drawing-canvas canvas{display:block;touch-action:none}
 #viewport:not(.is-drawing) .drawing-hint,
 .is-drawing :is(.model-hint,[data-view],#edges,#explode,#explode-levels){display:none}
+.viewer-tools{display:grid;gap:8px;pointer-events:none}
+.toolbar-row,.toolbar-panel{display:flex;align-items:center;flex-wrap:wrap;gap:6px;pointer-events:auto;width:fit-content;max-width:100%;padding:6px;border:1px solid #3a5169;border-radius:12px;background:#101925}
+.toolbar-panel{font-size:.875rem}
+.tools-toggle{background:#243b52}
+#tools-menu fieldset{display:flex;align-items:center;gap:12px;margin:0;padding:3px 9px 7px;border:1px solid #3a5169;border-radius:8px}
+#tools-menu legend{color:#bacbdc}
+#tools-menu fieldset label{display:flex;align-items:center;white-space:nowrap}
+#tools-menu fieldset input{margin-right:5px}
+.is-drawing :is([data-tool],[data-tool-setting],#tools-menu fieldset),
+.hide-views [data-tool=views],.hide-explode [data-tool=explode]{display:none}
+aside{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.structure-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+#structure-content{min-height:0;overflow:auto;padding:0 14px 12px}
+#filename{color:#c4d5e4;font-weight:600}
+#tree label{display:flex;align-items:baseline;gap:6px;border-bottom:1px solid #24364a;padding:8px 0}
+#tree label input{flex-shrink:0}
+main.structure-collapsed{position:relative;grid-template-columns:minmax(0,1fr)}
+main.structure-collapsed aside{position:absolute;z-index:1;right:14px;bottom:12px;border:1px solid #3a5169;border-radius:10px}
+main.structure-collapsed .structure-bar{border:0;padding:5px 8px}
+@media(max-width:680px){
+  main{grid-template-rows:minmax(0,1fr) minmax(100px,25%)}
+  main.structure-collapsed{grid-template-rows:minmax(0,1fr) auto}
+  main.structure-collapsed aside{position:static;border-radius:0;border:0;border-top:1px solid var(--line)}
+  .structure-bar{padding:4px 10px}
+  .toolbar-row,.toolbar-panel{padding:4px}
+  .toolbar-row button{padding-inline:7px}
+  #empty{top:55%}
+}

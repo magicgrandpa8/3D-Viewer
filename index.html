@@ -12,16 +12,39 @@
 <body>
 <header><div class="brand"><img src="./icon-192.png" alt=""><div><strong>STEP Studio</strong><small>2D／3D CAD 檢視器</small></div></div><div class="header-actions"><button id="update">更新</button><button id="install" hidden>安裝</button><button id="open" class="primary">開啟檔案</button><input id="file" type="file" multiple hidden></div></header>
 <main>
-<section id="viewport" aria-label="3D 模型視窗">
+<section id="viewport" aria-label="圖面與模型檢視區">
 <div id="canvas"></div>
-<nav aria-label="檢視工具"><button data-view="iso">等角</button><button data-view="front">前視</button><button data-view="top">俯視</button><button data-view="right">右視</button><button id="fit">符合視窗</button><button id="edges" aria-pressed="false">邊線</button>
-<div class="view-options">
-<button id="explode" aria-expanded="false" aria-controls="explode-levels" disabled>爆炸圖</button>
-<label class="background-control">背景 <select id="background"><option value="dark">深色</option><option value="light">淺色</option><option value="white">白色</option></select></label>
-</div>
-<div id="explode-levels" role="group" aria-label="爆炸比例" hidden>
-<button data-level="0" aria-pressed="true">0%</button><button data-level="20" aria-pressed="false">20%</button><button data-level="40" aria-pressed="false">40%</button><button data-level="60" aria-pressed="false">60%</button><button data-level="80" aria-pressed="false">80%</button><button data-level="100" aria-pressed="false">100%</button>
-</div>
+<nav class="viewer-tools" aria-label="檢視工具">
+  <div class="toolbar-row">
+    <button id="fit" disabled>符合視窗</button>
+    <button id="reset" disabled>重設圖檔</button>
+    <button id="view-toggle" data-tool="views" aria-expanded="false" aria-controls="view-controls">視角</button>
+    <button id="explode" data-tool="explode" aria-expanded="false" aria-controls="explode-controls" disabled>爆炸圖</button>
+    <button id="tools-toggle" class="tools-toggle" aria-expanded="false" aria-controls="tools-menu">顯示設定</button>
+  </div>
+  <div id="view-controls" class="toolbar-panel" data-tool="views" role="group" aria-label="標準視角" hidden>
+    <button data-view="iso">等角</button><button data-view="front">前視</button>
+    <button data-view="top">俯視</button><button data-view="right">右視</button>
+  </div>
+  <div id="explode-controls" class="toolbar-panel" data-tool="explode" hidden>
+    <label class="background-control">方向
+      <select id="explode-direction"><option value="radial">向外</option><option value="vertical">上下</option><option value="horizontal">左右</option></select>
+    </label>
+    <div id="explode-levels" role="group" aria-label="爆炸比例">
+      <button data-level="0" aria-pressed="true">0%</button><button data-level="20" aria-pressed="false">20%</button><button data-level="40" aria-pressed="false">40%</button><button data-level="60" aria-pressed="false">60%</button><button data-level="80" aria-pressed="false">80%</button><button data-level="100" aria-pressed="false">100%</button>
+    </div>
+  </div>
+  <div id="tools-menu" class="toolbar-panel" hidden>
+    <label class="background-control">背景
+      <select id="background"><option value="dark">深色</option><option value="light">淺色</option><option value="white">白色</option></select>
+    </label>
+    <button id="edges" aria-pressed="false">邊線</button>
+    <fieldset>
+      <legend>顯示工具群組</legend>
+      <label><input type="checkbox" data-tool-setting="views" checked> 視角</label>
+      <label><input type="checkbox" data-tool-setting="explode" checked> 爆炸圖</label>
+    </fieldset>
+  </div>
 </nav>
 <div id="part-tools" role="group" aria-label="所選物件操作" hidden>
 <span id="selected-name"></span><button id="xray" aria-pressed="false">透視</button><button id="hide-part">隱藏</button><button id="grab" aria-pressed="false">抓取移動</button><button id="clear-part" aria-label="取消選取">✕</button>
@@ -30,7 +53,10 @@
 <div class="hint drawing-hint"><span>拖曳平移 · 滾輪縮放</span><span>單指平移 · 雙指縮放</span></div>
 <div class="hint model-hint"><span>雙擊選取 · 拖曳旋轉 · 滾輪縮放</span><span>連點兩下選取 · 單指旋轉 · 雙指縮放與平移</span></div>
 </section>
-<aside><h2 id="structure-title">模型結構</h2><p id="filename">尚未開啟檔案</p><div id="tree"></div></aside>
+<aside aria-labelledby="structure-title">
+  <div class="structure-bar"><h2 id="structure-title">圖形結構</h2><button id="structure-toggle" aria-expanded="true" aria-controls="structure-content">隱藏</button></div>
+  <div id="structure-content"><p id="filename">尚未開啟檔案</p><div id="tree"></div></div>
+</aside>
 </main>
 <footer><span id="status" role="status">就緒</span><span>檔案在裝置上處理</span></footer>
 <script type="module" src="/src/main.js"></script>

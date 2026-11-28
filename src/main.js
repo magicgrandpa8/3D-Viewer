@@ -22,6 +22,7 @@ let controls;
 let parts;
 let drawing;
 let drawingRequest;
+let resetLayers;
 let edges = false;
 let installPrompt;
 scene.add(model, new THREE.HemisphereLight(0xe2f3ff, 0x647387, 2.4));
@@ -39,7 +40,7 @@ try {
   const render = () => renderer.render(scene, camera);
   controls.addEventListener('change', render);
   parts = setupParts({
-    scene, camera, model, canvas: renderer.domElement, controls, render, fit,
+    scene, camera, model, canvas: renderer.domElement, controls, render, fit: fitCurrentView,
     announce: (message) => { status.textContent = message; },
   });
   new ResizeObserver(() => {
@@ -160,9 +161,11 @@ function display(object, file, { root, zUp = false, release, missing } = {}) {
   if (!meshes.length) throw new Error('檔案沒有可顯示的幾何。');
   drawing?.dispose();
   drawing = undefined;
+  resetLayers = undefined;
   viewport.classList.remove('is-drawing');
   byId('canvas').hidden = false;
-  byId('structure-title').textContent = '模型結構';
+  byId('structure-title').textContent = '圖形結構';
+  setFileControls(true);
   parts.restoreMaterials();
   dispose(model);
   releaseResources?.();
@@ -223,8 +226,11 @@ async function load(files) {
       byId('empty').hidden = true;
       byId('filename').textContent = file.name;
       byId('structure-title').textContent = '圖層';
+      closeToolbarPanels();
+      setFileControls(true);
       const tree = byId('tree');
       tree.replaceChildren();
+      const layerControls = [];
       for (const layer of drawing.layers) {
         const label = document.createElement('label');
         const checkbox = document.createElement('input');
@@ -233,7 +239,15 @@ async function load(files) {
         checkbox.onchange = () => drawing.showLayer(layer.name, checkbox.checked);
         label.append(checkbox, layer.displayName || layer.name);
         tree.append(label);
+        layerControls.push({ layer, checkbox });
       }
+      resetLayers = () => {
+        for (const { layer, checkbox } of layerControls) {
+          if (checkbox.checked === layer.visible) continue;
+          checkbox.checked = layer.visible;
+          drawing.showLayer(layer.name, layer.visible);
+        }
+      };
       status.textContent = next.missingCharacters
         ? '已載入 · 部分文字缺少可用字型'
         : `已載入 · ${drawing.layers.length} 個圖層`;
@@ -316,18 +330,93 @@ window.addEventListener('drop', (event) => {
   viewport.classList.remove('over');
   if (viewport.contains(event.target)) load(Array.from(event.dataTransfer.files));
 });
-for (const button of document.querySelectorAll('[data-view]')) {
-  button.onclick = () => { direction.set(...views[button.dataset.view]).normalize(); fit(); };
+const panelButtons = ['view-toggle', 'explode', 'tools-toggle'].map(byId);
+function setPanel(button, expanded) {
+  button.setAttribute('aria-expanded', String(expanded));
+  byId(button.getAttribute('aria-controls')).hidden = !expanded;
 }
-byId('fit').onclick = () => {
-  if (controls) direction.copy(camera.position).sub(controls.target).normalize();
+function closeToolbarPanels() {
+  for (const button of panelButtons) setPanel(button, false);
+}
+for (const button of panelButtons) button.onclick = () => {
+  const open = button.getAttribute('aria-expanded') !== 'true';
+  closeToolbarPanels();
+  setPanel(button, open);
+};
+viewport.addEventListener('pointerdown', (event) => {
+  if (!event.target.closest('.viewer-tools')) closeToolbarPanels();
+});
+
+for (const button of document.querySelectorAll('[data-view]')) {
+  button.onclick = () => {
+    direction.set(...views[button.dataset.view]).normalize();
+    closeToolbarPanels();
+    fit();
+  };
+}
+function setFileControls(loaded) {
+  byId('fit').disabled = byId('reset').disabled = !loaded;
+}
+function fitCurrentView() {
+  if (!drawing && controls) direction.copy(camera.position).sub(controls.target).normalize();
   fit();
+}
+byId('fit').onclick = fitCurrentView;
+byId('reset').onclick = () => {
+  closeToolbarPanels();
+  if (drawing) {
+    resetLayers?.();
+  } else {
+    parts.reset();
+    direction.set(...views.iso).normalize();
+    edges = false;
+    byId('edges').setAttribute('aria-pressed', 'false');
+    updateEdges();
+  }
+  fit();
+  status.textContent = '已恢復圖檔的初始檢視。';
 };
 byId('edges').onclick = (event) => {
   edges = !edges;
   event.currentTarget.setAttribute('aria-pressed', edges);
   updateEdges();
 };
+
+function preference(name, value) {
+  try {
+    const key = 'step-studio-' + name;
+    if (value === undefined) return localStorage.getItem(key);
+    localStorage.setItem(key, value);
+  } catch {
+    // Browsing settings may disable storage.
+  }
+}
+for (const checkbox of document.querySelectorAll('[data-tool-setting]')) {
+  const category = checkbox.dataset.toolSetting;
+  const apply = () => viewport.classList.toggle('hide-' + category, !checkbox.checked);
+  checkbox.checked = preference('show-' + category) !== 'false';
+  checkbox.onchange = () => {
+    apply();
+    preference('show-' + category, String(checkbox.checked));
+  };
+  apply();
+}
+
+const structureToggle = byId('structure-toggle');
+function setStructure(expanded) {
+  structureToggle.setAttribute('aria-expanded', String(expanded));
+  structureToggle.textContent = expanded ? '隱藏' : '展開';
+  const content = byId('structure-content');
+  content.hidden = !expanded;
+  content.closest('main').classList.toggle('structure-collapsed', !expanded);
+}
+setStructure(preference('show-structure') !== 'false');
+structureToggle.onclick = () => {
+  const expanded = structureToggle.getAttribute('aria-expanded') !== 'true';
+  setStructure(expanded);
+  preference('show-structure', String(expanded));
+};
+
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
   installPrompt = event;
