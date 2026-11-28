@@ -69,3 +69,7 @@ button:disabled{opacity:.55;cursor:default}
   #explode-levels button{padding-inline:6px}
 }
 @media(pointer:coarse){.background-control select{min-height:42px}}
+.drawing-canvas{position:absolute;inset:0;overflow:hidden;touch-action:none}
+.drawing-canvas canvas{display:block;touch-action:none}
+#viewport:not(.is-drawing) .drawing-hint,
+.is-drawing :is(.model-hint,[data-view],#edges,#explode,#explode-levels){display:none}

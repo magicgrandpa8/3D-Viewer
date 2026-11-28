@@ -31,3 +31,9 @@ npm run dev
 ## GitHub Pages
 
 在 Settings → Pages 將來源選擇為 GitHub Actions。推送到 `main` 或手動執行 Deploy STEP Studio 工作流程即可部署。
+
+## 2D 圖面
+
+可用同一個檔案選擇器開啟文字版 DXF 和 DWG。DWG 在裝置上以 WebAssembly 轉換成 DXF，2D 檢視器顯示模型空間。可拖曳平移、捏合或用滾輪縮放，以及開關個別圖層。支援常見線條、曲線、圖塊和部分標註。紙空間配置、外部參照、二進位 DXF 和部分特殊字型不在目前支援範圍。
+
+DWG 轉換 worker 使用 GPL-3.0 的 [LibreDWG Web v0.9.4](https://github.com/mlightcad/libredwg-web/tree/v0.9.4)，建置方式與對應原始碼見上游版本及本 repo 的 `src/dwg.worker.js`。2D 檢視器使用 MPL-2.0 的 [dxf-viewer 1.0.51](https://www.npmjs.com/package/dxf-viewer/v/1.0.51)。授權條款和 DejaVu Sans 字型授權置於 `public/licenses/`。

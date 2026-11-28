@@ -20,6 +20,8 @@ let releaseResources;
 let renderer;
 let controls;
 let parts;
+let drawing;
+let drawingRequest;
 let edges = false;
 let installPrompt;
 scene.add(model, new THREE.HemisphereLight(0xe2f3ff, 0x647387, 2.4));
@@ -53,6 +55,7 @@ try {
 }
 
 function fit() {
+  if (drawing) { drawing.fit(); return; }
   if (!controls || !model.children.length) return;
   const sphere = new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere());
   const radius = sphere.radius || 1;
@@ -155,6 +158,11 @@ function display(object, file, { root, zUp = false, release, missing } = {}) {
     if (part.geometry?.getAttribute('position')?.count) meshes.push(part);
   });
   if (!meshes.length) throw new Error('檔案沒有可顯示的幾何。');
+  drawing?.dispose();
+  drawing = undefined;
+  viewport.classList.remove('is-drawing');
+  byId('canvas').hidden = false;
+  byId('structure-title').textContent = '模型結構';
   parts.restoreMaterials();
   dispose(model);
   releaseResources?.();
@@ -178,18 +186,65 @@ function display(object, file, { root, zUp = false, release, missing } = {}) {
 
 async function load(files) {
   if (!renderer) return;
-  const file = files.find(isModel);
+  const file = files.find((item) => isModel(item) || /\.(dxf|dwg)$/i.test(item.name));
   if (!file) {
-    status.textContent = '請選擇支援的 3D 模型檔案。';
+    status.textContent = '請選擇支援的 3D 模型或 2D 圖面。';
     return;
   }
   const id = ++loadId;
   worker?.terminate();
   worker = undefined;
+  drawingRequest?.abort();
   status.textContent = `正在讀取 ${file.name}…`;
   const reportError = (error) => {
     if (id === loadId) status.textContent = `開啟失敗 · ${error.message}`;
   };
+
+  if (/\.(dxf|dwg)$/i.test(file.name)) {
+    const request = new AbortController();
+    drawingRequest = request;
+    let next;
+    try {
+      const { readDrawing } = await import('./drawing.js');
+      next = await readDrawing(file, viewport, request.signal);
+      request.signal.throwIfAborted();
+      next.attach();
+      next.background(viewport.dataset.background);
+      drawing?.dispose();
+      drawing = next;
+      parts.restoreMaterials();
+      dispose(model);
+      releaseResources?.();
+      releaseResources = undefined;
+      model.clear();
+      parts.setModel([]);
+      viewport.classList.add('is-drawing');
+      byId('canvas').hidden = true;
+      byId('empty').hidden = true;
+      byId('filename').textContent = file.name;
+      byId('structure-title').textContent = '圖層';
+      const tree = byId('tree');
+      tree.replaceChildren();
+      for (const layer of drawing.layers) {
+        const label = document.createElement('label');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = layer.visible;
+        checkbox.onchange = () => drawing.showLayer(layer.name, checkbox.checked);
+        label.append(checkbox, layer.displayName || layer.name);
+        tree.append(label);
+      }
+      status.textContent = next.missingCharacters
+        ? '已載入 · 部分文字缺少可用字型'
+        : `已載入 · ${drawing.layers.length} 個圖層`;
+    } catch (error) {
+      if (next && next !== drawing) next.dispose();
+      reportError(error);
+    } finally {
+      if (drawingRequest === request) drawingRequest = undefined;
+    }
+    return;
+  }
 
   const method = cadMethod(file);
   if (!method) {
@@ -293,6 +348,7 @@ try {
 viewport.dataset.background = background.value;
 background.onchange = () => {
   viewport.dataset.background = background.value;
+  drawing?.background(background.value);
   try { localStorage.setItem('step-studio-background', background.value); } catch {}
 };
 
