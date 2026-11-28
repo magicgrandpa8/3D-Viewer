@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { cadMethod, isModel, readModel } from './formats.js';
 import './style.css';
 
 const byId = (id) => document.getElementById(id);
@@ -12,6 +13,8 @@ const model = new THREE.Group();
 const views = { iso: [1, .8, 1], front: [0, 0, 1], top: [0, 1, 0], right: [1, 0, 0] };
 let direction = new THREE.Vector3(...views.iso).normalize();
 let worker;
+let loadId = 0;
+let releaseResources;
 let renderer;
 let controls;
 let edges = false;
@@ -26,6 +29,7 @@ try {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   byId('canvas').append(renderer.domElement);
   controls = new OrbitControls(camera, renderer.domElement);
+  controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
   camera.position.copy(direction).multiplyScalar(5);
   const render = () => renderer.render(scene, camera);
   controls.addEventListener('change', render);
@@ -74,12 +78,16 @@ function createMesh(data) {
 }
 
 function updateEdges() {
-  for (const mesh of model.children) {
-    const existing = mesh.children[0];
+  const meshes = [];
+  model.traverse((object) => { if (object.isMesh) meshes.push(object); });
+  for (const mesh of meshes) {
+    const existing = mesh.children.find((child) => child.userData.viewerEdges);
     if (existing) existing.visible = edges;
     if (!existing && edges) {
-      mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 25),
-        new THREE.LineBasicMaterial({ color: 0x172b40, transparent: true, opacity: .75 })));
+      const overlay = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 25),
+        new THREE.LineBasicMaterial({ color: 0x172b40, transparent: true, opacity: .75 }));
+      overlay.userData.viewerEdges = true;
+      mesh.add(overlay);
     }
   }
   renderer?.render(scene, camera);
@@ -111,66 +119,129 @@ function treeNode(node, meshes, parent) {
   }
 }
 
-function display(result, file) {
-  const meshes = result.meshes.map(createMesh);
-  model.traverse((object) => {
-    object.geometry?.dispose();
-    object.material?.dispose();
+function dispose(root) {
+  const geometries = new Set();
+  const materials = new Set();
+  const textures = new Set();
+  root.traverse((object) => {
+    if (object.geometry) geometries.add(object.geometry);
+    for (const material of [object.material].flat()) {
+      if (material) materials.add(material);
+    }
   });
+  for (const geometry of geometries) geometry.dispose();
+  for (const material of materials) {
+    for (const value of Object.values(material)) {
+      if (value?.isTexture) textures.add(value);
+    }
+    material.dispose();
+  }
+  const imageBitmaps = new Set();
+  for (const texture of textures) {
+    if (typeof ImageBitmap !== 'undefined' && texture.image instanceof ImageBitmap) {
+      imageBitmaps.add(texture.image);
+    }
+    texture.dispose();
+  }
+  for (const image of imageBitmaps) image.close();
+}
+
+function display(object, file, { root, zUp = false, release, missing } = {}) {
+  const meshes = [];
+  object.traverse((part) => {
+    if (part.geometry?.getAttribute('position')?.count) meshes.push(part);
+  });
+  if (!meshes.length) throw new Error('檔案沒有可顯示的幾何。');
+  dispose(model);
+  releaseResources?.();
+  releaseResources = release;
   model.clear();
-  // STEP is typically Z-up. Convert to the viewer's Y-up convention.
-  model.rotation.x = -Math.PI / 2;
-  for (const mesh of meshes) model.add(mesh);
+  model.rotation.x = zUp ? -Math.PI / 2 : 0;
+  model.add(object);
   const tree = byId('tree');
   tree.replaceChildren();
-  treeNode(result.root ?? {}, meshes, tree);
+  treeNode(root ?? { meshes: meshes.map((_, index) => index) }, meshes, tree);
   if (!tree.children.length) treeNode({ meshes: meshes.map((_, index) => index) }, meshes, tree);
   byId('empty').hidden = true;
   byId('filename').textContent = file.name;
-  status.textContent = `已載入 · ${meshes.length} 個網格`;
+  status.textContent = missing?.size
+    ? `已載入 · 缺少 ${[...missing].join('、')}`
+    : `已載入 · ${meshes.length} 個物件`;
   updateEdges();
   fit();
 }
 
-async function load(file) {
-  if (!file || !renderer) return;
-  if (!/\.(step|stp)$/i.test(file.name)) {
-    status.textContent = '請選擇 .step 或 .stp 檔案。';
+async function load(files) {
+  if (!renderer) return;
+  const file = files.find(isModel);
+  if (!file) {
+    status.textContent = '請選擇支援的 3D 模型檔案。';
     return;
   }
+  const id = ++loadId;
   worker?.terminate();
-  const current = new Worker(new URL('./step.worker.js', import.meta.url), { type: 'module' });
-  worker = current;
+  worker = undefined;
   status.textContent = `正在讀取 ${file.name}…`;
+  const reportError = (error) => {
+    if (id === loadId) status.textContent = `開啟失敗 · ${error.message}`;
+  };
+
+  const method = cadMethod(file);
+  if (!method) {
+    let imported;
+    try {
+      imported = await readModel(file, files.filter((item) => item !== file), () => {
+        if (id === loadId) renderer.render(scene, camera);
+      });
+      if (id === loadId) {
+        display(imported.object, file, imported);
+        return;
+      }
+    } catch (error) {
+      reportError(error);
+    }
+    if (imported) {
+      dispose(imported.object);
+      imported.release();
+    }
+    return;
+  }
+
+  let current;
   const finish = () => {
-    current.terminate();
+    current?.terminate();
     if (worker === current) worker = undefined;
   };
-  current.onmessage = ({ data }) => {
-    try {
-      if (data.error) throw new Error(data.error);
-      display(data.result, file);
-    } catch (error) {
-      status.textContent = `開啟失敗 · ${error.message}`;
-    } finally {
-      finish();
-    }
-  };
-  current.onerror = () => {
-    status.textContent = 'STEP 解析器載入失敗。';
-    finish();
-  };
   try {
+    current = new Worker(new URL('./step.worker.js', import.meta.url), { type: 'module' });
+    worker = current;
+    current.onmessage = ({ data }) => {
+      try {
+        if (id !== loadId) return;
+        if (data.error) throw new Error(data.error);
+        const group = new THREE.Group();
+        group.add(...data.result.meshes.map(createMesh));
+        display(group, file, { root: data.result.root, zUp: true });
+      } catch (error) {
+        reportError(error);
+      } finally {
+        finish();
+      }
+    };
+    current.onerror = () => {
+      reportError(new Error('CAD 解析器載入失敗。'));
+      finish();
+    };
     const buffer = await file.arrayBuffer();
-    if (worker === current) current.postMessage(buffer, [buffer]);
-  } catch {
-    if (worker === current) status.textContent = '無法讀取檔案。';
+    if (worker === current) current.postMessage({ buffer, method }, [buffer]);
+  } catch (error) {
+    reportError(error);
     finish();
   }
 }
 
 for (const id of ['open', 'choose']) byId(id).onclick = () => input.click();
-input.onchange = () => { load(input.files[0]); input.value = ''; };
+input.onchange = () => { load(Array.from(input.files)); input.value = ''; };
 window.addEventListener('dragover', (event) => {
   if (!event.dataTransfer.types.includes('Files')) return;
   event.preventDefault();
@@ -183,7 +254,7 @@ window.addEventListener('drop', (event) => {
   if (!event.dataTransfer.files.length) return;
   event.preventDefault();
   viewport.classList.remove('over');
-  if (viewport.contains(event.target)) load(event.dataTransfer.files[0]);
+  if (viewport.contains(event.target)) load(Array.from(event.dataTransfer.files));
 });
 for (const button of document.querySelectorAll('[data-view]')) {
   button.onclick = () => { direction.set(...views[button.dataset.view]).normalize(); fit(); };

@@ -30,3 +30,21 @@ h2{font-size:1rem;margin:0}
 footer{border-top:1px solid var(--line);font-size:.875rem}
 [hidden]{display:none!important}
 @media(max-width:680px){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(72px,22%)}aside{border-left:0;border-top:1px solid var(--line);padding:10px 14px}header,footer{padding:9px 12px}footer{font-size:.75rem}#filename{margin:4px 0}.hint{display:none}}
+.formats{font-size:.875rem;line-height:1.6}
+.hint span+span{display:none}
+@media(pointer:coarse){
+  button{min-height:44px}
+  .hint{display:block}
+  .hint span:first-child{display:none}
+  .hint span+span{display:inline}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #empty{padding:8px}
+  .empty-icon{display:none}
+}
+@media(max-width:680px){
+  nav{left:10px;right:10px;top:10px}
+  nav button{padding-inline:9px}
+  #empty{top:53%;padding:12px}
+  .empty-icon{font-size:40px}
+}

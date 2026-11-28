@@ -1,7 +1,7 @@
 {
   "name": "step-viewer-pwa",
   "version": "1.0.0",
-  "description": "Installable offline STEP CAD viewer",
+  "description": "Installable offline 3D model viewer",
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/build-offline.mjs",
